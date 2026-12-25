@@ -307,26 +307,40 @@ export function mountJesterScene(
   });
 
   const ringMat = new THREE.MeshStandardMaterial({
-    color: 0x27272a,
-    metalness: 0.85,
-    roughness: 0.28,
+    color: 0x565e70,
+    emissive: 0x111827,
+    emissiveIntensity: 0.45,
+    metalness: 0.88,
+    roughness: 0.22,
+  });
+
+  const orbitGlowMat = new THREE.MeshBasicMaterial({
+    color: initialAccentHex,
+    transparent: true,
+    opacity: 0.62,
   });
 
   const aliveNodeMat = new THREE.MeshPhysicalMaterial({
     color: initialAccentHex,
     emissive: initialAccentHex,
-    emissiveIntensity: 0.55,
+    emissiveIntensity: 0.68,
     metalness: 0.25,
-    roughness: 0.15,
+    roughness: 0.14,
     clearcoat: 1.0,
   });
 
   const deadNodeMat = new THREE.MeshStandardMaterial({
-    color: 0x3f3f46,
-    emissive: 0x09090b,
-    emissiveIntensity: 0.15,
-    metalness: 0.68,
-    roughness: 0.52,
+    color: 0x4b5263,
+    emissive: 0x12151c,
+    emissiveIntensity: 0.35,
+    metalness: 0.72,
+    roughness: 0.44,
+  });
+
+  const deadEdgeMat = new THREE.LineBasicMaterial({
+    color: initialAccentHex,
+    transparent: true,
+    opacity: 0.42,
   });
 
   const monolithMat = new THREE.MeshStandardMaterial({
@@ -350,8 +364,10 @@ export function mountJesterScene(
     bellTipMat,
     collarMat,
     ringMat,
+    orbitGlowMat,
     aliveNodeMat,
     deadNodeMat,
+    deadEdgeMat,
     monolithMat,
     wireframeMat,
   );
@@ -480,11 +496,11 @@ export function mountJesterScene(
     spiresGroup.add(armGroup);
   }
 
-  // 6. 3 Orbital Telemetry Rings + 18 Project Satellites
+  // 6. 3 Visible Glowing Orbital Telemetry Rings + 18 Project Satellites
   const orbitConfigs = [
-    { creator: 'ai' as const, radius: 2.9, tiltX: 0.38, tiltZ: -0.22, speed: 0.16 },
-    { creator: 'me' as const, radius: 3.45, tiltX: -0.45, tiltZ: 0.3, speed: -0.12 },
-    { creator: 'both' as const, radius: 4.0, tiltX: 0.18, tiltZ: 0.48, speed: 0.09 },
+    { creator: 'ai' as const, radius: 2.9, tiltX: 0.42, tiltZ: -0.24, speed: 0.25 },
+    { creator: 'me' as const, radius: 3.55, tiltX: -0.48, tiltZ: 0.32, speed: -0.19 },
+    { creator: 'both' as const, radius: 4.15, tiltX: 0.22, tiltZ: 0.5, speed: 0.14 },
   ];
 
   const orbitGroups: Array<{
@@ -492,12 +508,15 @@ export function mountJesterScene(
     baseRadius: number;
     speed: number;
     ringMesh: THREE.Mesh;
+    glowMesh: THREE.Mesh;
+    sweepMesh: THREE.Mesh;
   }> = [];
 
-  const aliveGeo = new THREE.OctahedronGeometry(0.18, 0);
-  const deadGeo = new THREE.DodecahedronGeometry(0.15, 0);
-  const nodeHaloGeo = new THREE.TorusGeometry(0.25, 0.015, 8, 24);
-  geometries.push(aliveGeo, deadGeo, nodeHaloGeo);
+  const aliveGeo = new THREE.OctahedronGeometry(0.21, 0);
+  const deadGeo = new THREE.DodecahedronGeometry(0.17, 0);
+  const deadEdgesGeo = new THREE.EdgesGeometry(deadGeo, 15);
+  const nodeHaloGeo = new THREE.TorusGeometry(0.3, 0.018, 8, 28);
+  geometries.push(aliveGeo, deadGeo, deadEdgesGeo, nodeHaloGeo);
 
   const interactableNodes: THREE.Mesh[] = [];
   const nodeMeta = new Map<
@@ -516,12 +535,18 @@ export function mountJesterScene(
     const orbitGroup = new THREE.Group();
     orbitGroup.rotation.set(cfg.tiltX, 0, cfg.tiltZ);
 
-    const ringGeo = new THREE.TorusGeometry(cfg.radius, 0.018, 10, 84);
+    const ringGeo = new THREE.TorusGeometry(cfg.radius, 0.022, 10, 96);
     ringGeo.rotateX(Math.PI / 2);
-    geometries.push(ringGeo);
+    const glowGeo = new THREE.TorusGeometry(cfg.radius, 0.01, 8, 96);
+    glowGeo.rotateX(Math.PI / 2);
+    const sweepGeo = new THREE.TorusGeometry(cfg.radius, 0.028, 8, 42, Math.PI * 0.45);
+    sweepGeo.rotateX(Math.PI / 2);
+    geometries.push(ringGeo, glowGeo, sweepGeo);
 
     const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    orbitGroup.add(ringMesh);
+    const glowMesh = new THREE.Mesh(glowGeo, orbitGlowMat);
+    const sweepMesh = new THREE.Mesh(sweepGeo, bellTipMat);
+    orbitGroup.add(ringMesh, glowMesh, sweepMesh);
 
     const groupProjects = projects.filter((p) => p.creator === cfg.creator);
     groupProjects.forEach((project, idx) => {
@@ -543,6 +568,9 @@ export function mountJesterScene(
         halo = new THREE.Mesh(nodeHaloGeo, bellTipMat);
         halo.rotation.x = Math.PI / 2;
         nodeMesh.add(halo);
+      } else {
+        const edgeOutline = new THREE.LineSegments(deadEdgesGeo, deadEdgeMat);
+        nodeMesh.add(edgeOutline);
       }
 
       orbitGroup.add(nodeMesh);
@@ -563,6 +591,8 @@ export function mountJesterScene(
       baseRadius: cfg.radius,
       speed: cfg.speed,
       ringMesh,
+      glowMesh,
+      sweepMesh,
     });
   }
 
@@ -679,6 +709,10 @@ export function mountJesterScene(
   let cursorParallaxX = 0;
   let cursorParallaxY = 0;
   let isDesktopLayout = width >= 1024;
+  if (!isDesktopLayout) {
+    camera.position.set(0.15, 2.0, 11.2);
+    controls.update();
+  }
 
   function shouldRunContinuousLoop(): boolean {
     if (disposed) return false;
@@ -691,13 +725,25 @@ export function mountJesterScene(
     currentExplode = THREE.MathUtils.damp(currentExplode, targetExplode, 7, dt);
     currentScroll = THREE.MathUtils.damp(currentScroll, targetScroll, 6, dt);
 
-    // Choreography on scrollStage (never fights OrbitControls camera!)
-    const heroOffsetX = !orbitMode && isDesktopLayout ? 1.65 * Math.max(0, 1 - currentScroll * 2.4) : 0;
-    const scrollOffsetY = orbitMode ? 0 : currentScroll * 0.85;
-    const scrollDepthZ = orbitMode ? 0 : -currentScroll * 1.6;
-    scrollStage.position.x = THREE.MathUtils.damp(scrollStage.position.x, heroOffsetX, 6, dt);
-    scrollStage.position.y = THREE.MathUtils.damp(scrollStage.position.y, scrollOffsetY, 6, dt);
-    scrollStage.position.z = THREE.MathUtils.damp(scrollStage.position.z, scrollDepthZ, 6, dt);
+    // Choreography on scrollStage (moves hero right on desktop, centered low below mobile hero, then weaves per chapter!)
+    const heroWeight = Math.max(0, 1 - currentScroll * 3.4);
+    const chapterSweepX = orbitMode
+      ? 0
+      : isDesktopLayout
+        ? heroWeight * 2.05 + (1 - heroWeight) * Math.sin(currentScroll * Math.PI * 3.2) * 1.35
+        : 0;
+    const targetStageY = orbitMode
+      ? 0
+      : isDesktopLayout
+        ? currentScroll * 0.55
+        : heroWeight * -0.95 + (1 - heroWeight) * 0.2;
+    const targetStageZ = orbitMode ? 0 : -currentScroll * 1.35;
+    const targetStageYaw = orbitMode ? 0 : currentScroll * 0.85;
+
+    scrollStage.position.x = THREE.MathUtils.damp(scrollStage.position.x, chapterSweepX, 6, dt);
+    scrollStage.position.y = THREE.MathUtils.damp(scrollStage.position.y, targetStageY, 6, dt);
+    scrollStage.position.z = THREE.MathUtils.damp(scrollStage.position.z, targetStageZ, 6, dt);
+    scrollStage.rotation.y = THREE.MathUtils.damp(scrollStage.rotation.y, targetStageYaw, 5, dt);
 
     // Scroll-driven monolith corridor traversal
     monolithGroup.position.y = currentScroll * 8.2;
@@ -710,7 +756,7 @@ export function mountJesterScene(
     }
 
     // Explode layers
-    const activeExplode = Math.min(1, currentExplode + (orbitMode ? 0 : currentScroll * 0.18));
+    const activeExplode = Math.min(1, currentExplode + (orbitMode ? 0 : currentScroll * 0.14));
     maskFrontMesh.position.z = (maskFrontMesh.userData.baseZ as number) + activeExplode * 0.65;
     maskBackMesh.position.z = (maskBackMesh.userData.baseZ as number) - activeExplode * 0.55;
     crestMesh.position.z = (crestMesh.userData.baseZ as number) + activeExplode * 0.95;
@@ -723,16 +769,16 @@ export function mountJesterScene(
     nodeMeta.forEach((meta, id) => {
       const isSelected = id === selectedProjectId;
       const isHovered = id === hoveredProjectId;
-      const targetScale = isSelected ? 1.55 : isHovered ? 1.32 : 1.0;
+      const targetScale = isSelected ? 1.6 : isHovered ? 1.35 : 1.0;
       const nextScale = THREE.MathUtils.damp(meta.mesh.scale.x, targetScale, 10, dt);
       meta.mesh.scale.setScalar(nextScale);
       meta.mesh.position.copy(meta.basePos).addScaledVector(meta.radialDir, activeExplode * 0.55);
 
       if (meta.halo) {
-        meta.halo.rotation.z = elapsed * 1.1;
+        meta.halo.rotation.z = elapsed * 1.3;
       }
       if (animate) {
-        meta.mesh.rotation.y += dt * (meta.isAlive ? 1.2 : 0.45);
+        meta.mesh.rotation.y += dt * (meta.isAlive ? 1.35 : 0.5);
       }
     });
 
@@ -740,6 +786,8 @@ export function mountJesterScene(
       const og = orbitGroups[i];
       const ringScale = 1 + (activeExplode * 0.55) / og.baseRadius;
       og.ringMesh.scale.setScalar(ringScale);
+      og.glowMesh.scale.setScalar(ringScale);
+      og.sweepMesh.scale.setScalar(ringScale);
       if (animate) {
         og.group.rotation.y += dt * og.speed * (currentPowerMode === 'balanced' ? 0.65 : 1);
       }
@@ -951,6 +999,8 @@ export function mountJesterScene(
       bellTipMat.emissive.setHex(hex);
       aliveNodeMat.color.setHex(hex);
       aliveNodeMat.emissive.setHex(hex);
+      orbitGlowMat.color.setHex(hex);
+      deadEdgeMat.color.setHex(hex);
       wireframeMat.color.setHex(hex);
       nodeMeta.forEach((meta) => {
         if (meta.isAlive) {
@@ -978,7 +1028,11 @@ export function mountJesterScene(
     },
     setCameraPreset(preset: CameraPreset) {
       const p = CAMERA_PRESETS[preset];
-      _targetCamPos.set(...p.pos);
+      if (!isDesktopLayout && preset === 'hero') {
+        _targetCamPos.set(0.15, 2.0, 11.2);
+      } else {
+        _targetCamPos.set(...p.pos);
+      }
       _targetLookAt.set(...p.target);
       cameraTransitionActive = true;
       if (!continuousLoopRunning) requestRender();

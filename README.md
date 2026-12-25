@@ -31,6 +31,7 @@ src/
     ProjectModal.tsx        # Full uncensored project story & Back/Next navigation
     QrShareModal.tsx        # Live SVG QR generator & link copy/download
     SettingsPanel.tsx       # Accents, power modes, orientation, import/export, Guide, Specs
+    ShowcaseSection.tsx     # Alternating active-build kinetic showcase chapters
   data/
     projects.ts             # Full Agent.69 archive, stats & filter logic
     projects.test.ts        # Node unit tests for filtering & stats

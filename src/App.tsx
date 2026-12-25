@@ -6,6 +6,7 @@ import { ProjectCard } from './components/ProjectCard';
 import { ProjectModal } from './components/ProjectModal';
 import { QrShareModal } from './components/QrShareModal';
 import { SettingsPanel } from './components/SettingsPanel';
+import { ShowcaseSection } from './components/ShowcaseSection';
 import {
   AGENT_PROFILE,
   CREATOR_LABELS,
@@ -80,6 +81,15 @@ export default function App() {
     }, 50);
   };
 
+  const handleJumpToCreator = (creator: CreatorGroup) => {
+    setCreatorFilter(creator);
+    setStatusFilter('all');
+    setOrbitMode(false);
+    window.setTimeout(() => {
+      document.getElementById('archive')?.scrollIntoView({ behavior: 'smooth' });
+    }, 40);
+  };
+
   const handleCycleProject = (direction: -1 | 1) => {
     if (!selectedProject) return;
     const pool = filteredProjects.length > 0 ? filteredProjects : projects;
@@ -123,7 +133,7 @@ export default function App() {
       data-orientation={preferences.orientation}
       data-power-mode={preferences.powerMode}
     >
-      {/* Full-viewport 3D Cybernetic World (no box, lives behind and around entire website) */}
+      {/* Full-viewport 3D Cybernetic World with Luminous Orbits */}
       <JesterObservatory3D
         projects={projects}
         accentHex={activeAccent.threeHex}
@@ -134,7 +144,7 @@ export default function App() {
         onToggleOrbitMode={() => setOrbitMode((prev) => !prev)}
       />
 
-      {/* Foreground interactive site layer: pointer-events-none on wrappers so open space orbits 3D directly */}
+      {/* Foreground semantic DOM layer: open spaces stay pointer-events-none so dragging rotates 3D */}
       <div className="relative z-10 flex-1 flex flex-col pointer-events-none">
         <Header
           activeSection={orbitMode ? 'observatory' : activeSection}
@@ -147,139 +157,143 @@ export default function App() {
             orbitMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
         >
-          {/* Hero Stage: Manifesto on left, open interactive 3D world on right (zero box border) */}
+          {/* Jomor-Inspired Full-Viewport Typographic Hero + Unobstructed 3D Orbit Stage */}
           <section
             id="overview"
-            className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-10 sm:pt-12 sm:pb-14"
+            className="max-w-7xl mx-auto px-4 sm:px-6 min-h-[calc(100svh-3.5rem)] sm:min-h-[calc(100svh-4rem)] flex flex-col justify-between pt-5 sm:pt-10 pb-16 sm:pb-14"
           >
             <div
-              className={`grid gap-8 items-center ${
+              className={`grid items-center gap-5 lg:gap-10 flex-1 ${
                 isPortraitLocked ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-12'
               }`}
             >
-              {/* Left Manifesto Card */}
-              <div className="lg:col-span-5 pointer-events-auto animate-panel-rise flex flex-col justify-between gap-6 bg-zinc-950/90 border border-white/12 p-6 sm:p-8 edgerunner-cut">
-                <div className="space-y-5">
-                  <div className="flex items-center gap-4">
-                    <img
-                      src={AGENT_PROFILE.iconPath}
-                      alt="Agent.69 Cyber Jester Icon"
-                      width={64}
-                      height={64}
-                      referrerPolicy="no-referrer"
-                      className="w-16 h-16 object-contain border border-white/10 bg-black p-1 animate-emblem-float"
-                    />
-                    <div>
-                      <div className="text-xs font-mono-tabular text-accent">
-                        01. Personal Archive
-                      </div>
-                      <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
-                        {AGENT_PROFILE.codename}
-                      </h1>
-                    </div>
-                  </div>
-
-                  <p className="text-base text-zinc-200 leading-relaxed">
-                    {AGENT_PROFILE.manifesto}
-                  </p>
-
-                  <p className="text-sm text-zinc-400 leading-relaxed">
-                    {AGENT_PROFILE.shortBio}
-                  </p>
+              {/* Unboxed High-Impact Editorial Typography */}
+              <div className="lg:col-span-5 pointer-events-none space-y-4 sm:space-y-6 animate-panel-rise">
+                <div className="pointer-events-auto inline-flex items-center gap-3">
+                  <img
+                    src={AGENT_PROFILE.iconPath}
+                    alt="Agent.69 Cyber Jester Icon"
+                    width={48}
+                    height={48}
+                    referrerPolicy="no-referrer"
+                    className="w-11 h-11 sm:w-12 sm:h-12 object-contain border border-white/15 bg-black p-1 animate-emblem-float"
+                  />
+                  <span className="text-xs sm:text-sm font-mono-tabular text-accent tracking-wide">
+                    Agent.69 · Personal Archive
+                  </span>
                 </div>
 
-                <div className="space-y-5 pt-4 border-t border-white/10">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-xs text-zinc-400">Theme Accent</span>
-                    <div
-                      className="flex items-center gap-1.5"
-                      role="group"
-                      aria-label="Quick accent color"
-                    >
-                      {ACCENT_LIST.map((item) => {
-                        const isSelected = preferences.accent === item.id;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setPreferences({ ...preferences, accent: item.id })}
-                            aria-label={`Select ${item.label} accent`}
-                            aria-pressed={isSelected}
-                            className={`w-6 h-6 border cursor-pointer transition-transform ring-accent ${
-                              isSelected
-                                ? 'border-white scale-110'
-                                : 'border-white/20 hover:scale-105'
-                            }`}
-                            style={{ backgroundColor: item.hex }}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
+                <h1 className="font-display text-[clamp(2.5rem,5.8vw,5.1rem)] font-bold uppercase tracking-tight leading-[0.92] text-white">
+                  <span className="block">Always Thriving</span>
+                  <span className="block">
+                    For <span className="text-accent">Perfection</span>
+                  </span>
+                </h1>
 
-                  <div className="flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => handleNavigate('archive')}
-                      className="bg-accent edgerunner-cut-sm px-5 py-2.5 text-sm font-semibold flex items-center gap-2 cursor-pointer hover:opacity-90 transition-opacity whitespace-nowrap ring-accent"
-                    >
-                      <span>Browse History</span>
-                      <ArrowDown className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                {/* Inline underlined links inspired by editorial reference */}
+                <p className="pointer-events-auto text-base sm:text-xl text-zinc-200 leading-relaxed max-w-xl">
+                  Keeping the complete history of projects made by{' '}
+                  <button
+                    type="button"
+                    onClick={() => handleJumpToCreator('ai')}
+                    className="underline decoration-accent underline-offset-4 text-white hover:text-accent font-medium cursor-pointer ring-accent"
+                  >
+                    AI
+                  </button>
+                  ,{' '}
+                  <button
+                    type="button"
+                    onClick={() => handleJumpToCreator('me')}
+                    className="underline decoration-accent underline-offset-4 text-white hover:text-accent font-medium cursor-pointer ring-accent"
+                  >
+                    Me
+                  </button>
+                  , and{' '}
+                  <button
+                    type="button"
+                    onClick={() => handleJumpToCreator('both')}
+                    className="underline decoration-accent underline-offset-4 text-white hover:text-accent font-medium cursor-pointer ring-accent"
+                  >
+                    Both
+                  </button>{' '}
+                  — every dead experiment, lost script, and active obsession.
+                </p>
 
-                    <button
-                      type="button"
-                      onClick={() => setOrbitMode(true)}
-                      className="px-4 py-2.5 text-sm font-medium text-zinc-200 bg-black/90 hover:bg-zinc-900 border border-white/15 hover:border-accent-soft flex items-center gap-2 cursor-pointer whitespace-nowrap ring-accent"
-                    >
-                      <Compass className="w-4 h-4 text-accent" aria-hidden="true" />
-                      <span>Free 3D Orbit</span>
-                    </button>
+                <div className="pointer-events-auto flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('archive')}
+                    className="bg-accent edgerunner-cut-sm px-5 py-2.5 text-sm font-semibold flex items-center gap-2 cursor-pointer hover:opacity-90 transition-opacity whitespace-nowrap ring-accent"
+                  >
+                    <span>Explore Archive</span>
+                    <ArrowDown className="w-4 h-4" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setOrbitMode(true)}
+                    className="px-4 py-2.5 text-sm font-medium text-zinc-100 bg-black/85 hover:bg-zinc-900 border border-white/20 hover:border-accent-soft flex items-center gap-2 cursor-pointer whitespace-nowrap ring-accent"
+                  >
+                    <Compass className="w-4 h-4 text-accent" aria-hidden="true" />
+                    <span>Orbit 360°</span>
+                  </button>
+
+                  <div
+                    className="flex items-center gap-1.5 pl-1"
+                    role="group"
+                    aria-label="Quick accent color"
+                  >
+                    {ACCENT_LIST.map((item) => {
+                      const isSelected = preferences.accent === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setPreferences({ ...preferences, accent: item.id })}
+                          aria-label={`Select ${item.label} accent`}
+                          aria-pressed={isSelected}
+                          className={`w-6 h-6 border cursor-pointer transition-transform ring-accent ${
+                            isSelected
+                              ? 'border-white scale-110'
+                              : 'border-white/20 hover:scale-105'
+                          }`}
+                          style={{ backgroundColor: item.hex }}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
               </div>
 
-              {/* Open 3D Interactive Stage — transparent & unboxed, pointer-events-none lets drags hit WebGL canvas */}
-              <div className="lg:col-span-7 min-h-[340px] sm:min-h-[440px] lg:min-h-[520px] flex items-end justify-end pointer-events-none">
-                <div className="bg-black/80 border border-white/10 px-3 py-1.5 text-xs font-mono-tabular text-zinc-400">
-                  Drag open space to orbit 3D · Click any floating gem
+              {/* Open unobstructed 3D Orbit Space: visible side-by-side on desktop & below headline on mobile */}
+              <div className="lg:col-span-7 h-[34svh] sm:h-[44svh] lg:h-[580px] flex items-end justify-center lg:justify-end pointer-events-none">
+                <div className="bg-black/85 border border-white/10 px-3 py-1 text-[11px] font-mono-tabular text-zinc-400 whitespace-nowrap">
+                  Drag open space to orbit · Tap any satellite
                 </div>
               </div>
             </div>
 
-            {/* 4-Column Metrics Row */}
-            <div className="mt-8 pointer-events-auto grid grid-cols-2 lg:grid-cols-4 border border-white/12 bg-zinc-950/90 divide-y lg:divide-y-0 lg:divide-x divide-white/10">
-              <div className="p-5">
-                <div className="font-mono-tabular text-2xl sm:text-3xl font-bold text-white">
-                  {stats.total}
-                </div>
-                <div className="text-xs text-zinc-400 mt-1">Archived Projects</div>
-              </div>
-              <div className="p-5">
-                <div className="font-mono-tabular text-2xl sm:text-3xl font-bold text-accent">
-                  {stats.alive}
-                </div>
-                <div className="text-xs text-zinc-400 mt-1">Alive Systems</div>
-              </div>
-              <div className="p-5">
-                <div className="font-mono-tabular text-2xl sm:text-3xl font-bold text-zinc-200">
-                  {stats.dead}
-                </div>
-                <div className="text-xs text-zinc-400 mt-1">Dead Experiments</div>
-              </div>
-              <div className="p-5">
-                <div className="font-mono-tabular text-2xl sm:text-3xl font-bold text-white">
-                  3
-                </div>
-                <div className="text-xs text-zinc-400 mt-1">Made by AI · Me · Both</div>
+            {/* Bottom Hero Whispers & Minimal Scroll Cue */}
+            <div className="pt-6 flex items-end justify-between gap-6 border-t border-white/10 mt-6">
+              <p className="text-xs sm:text-sm text-zinc-400 max-w-md leading-relaxed">
+                {AGENT_PROFILE.manifesto}
+              </p>
+
+              <div className="hidden sm:flex flex-col items-center gap-2 shrink-0" aria-hidden="true">
+                <span className="text-[11px] font-mono-tabular text-zinc-500 uppercase tracking-widest">
+                  Scroll
+                </span>
+                <span className="w-px h-10 bg-white/20 relative overflow-hidden">
+                  <span className="absolute inset-0 bg-accent animate-scroll-line" />
+                </span>
               </div>
             </div>
           </section>
 
-          {/* Subtle Marquee Section Divider */}
+          {/* Animated Manifesto Divider */}
           <div
             aria-hidden="true"
-            className="border-y border-white/10 bg-zinc-950/90 py-3 overflow-hidden select-none"
+            className="border-y border-white/10 bg-black/90 py-3 overflow-hidden select-none"
           >
             <div className="flex whitespace-nowrap animate-marquee text-xs font-mono-tabular text-zinc-400 gap-8">
               <span>Agent.69 · Thriving for perfection</span>
@@ -302,20 +316,56 @@ export default function App() {
             </div>
           </div>
 
-          {/* History of Stuff — Full Archive */}
+          {/* Jomor-Inspired Alternating Active Showcase Chapters */}
+          <ShowcaseSection
+            projects={projects}
+            onSelectProject={(project) => setSelectedProjectId(project.id)}
+          />
+
+          {/* 4-Column Tabular Metrics Strip */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-8">
+            <div className="pointer-events-auto grid grid-cols-2 lg:grid-cols-4 border border-white/12 bg-zinc-950/92 divide-y lg:divide-y-0 lg:divide-x divide-white/10">
+              <div className="p-5 sm:p-6">
+                <div className="font-mono-tabular text-2xl sm:text-4xl font-bold text-white">
+                  {stats.total}
+                </div>
+                <div className="text-xs text-zinc-400 mt-1">Archived Projects</div>
+              </div>
+              <div className="p-5 sm:p-6">
+                <div className="font-mono-tabular text-2xl sm:text-4xl font-bold text-accent">
+                  {stats.alive}
+                </div>
+                <div className="text-xs text-zinc-400 mt-1">Alive Systems</div>
+              </div>
+              <div className="p-5 sm:p-6">
+                <div className="font-mono-tabular text-2xl sm:text-4xl font-bold text-zinc-200">
+                  {stats.dead}
+                </div>
+                <div className="text-xs text-zinc-400 mt-1">Dead Experiments</div>
+              </div>
+              <div className="p-5 sm:p-6">
+                <div className="font-mono-tabular text-2xl sm:text-4xl font-bold text-white">
+                  3
+                </div>
+                <div className="text-xs text-zinc-400 mt-1">Made by AI · Me · Both</div>
+              </div>
+            </div>
+          </section>
+
+          {/* Complete 18-Project Filterable History Archive */}
           <section
             id="archive"
             aria-labelledby="archive-heading"
-            className="max-w-7xl mx-auto px-4 sm:px-6 py-16 space-y-8"
+            className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-8"
           >
-            <div className="pointer-events-auto bg-zinc-950/88 border border-white/10 p-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="pointer-events-auto bg-zinc-950/90 border border-white/12 p-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="space-y-2">
-                <div className="text-xs font-mono-tabular text-accent">02. History of Stuff</div>
+                <div className="text-xs font-mono-tabular text-accent">03. History of Stuff</div>
                 <h2
                   id="archive-heading"
-                  className="font-display text-2xl sm:text-3xl font-bold text-white"
+                  className="font-display text-2xl sm:text-4xl font-bold uppercase tracking-tight text-white"
                 >
-                  Project Archive
+                  Complete Archive
                 </h2>
                 <p className="text-sm text-zinc-400 max-w-2xl">
                   Every dead experiment, lost script, AI-forged router, and active Android tool —
@@ -329,7 +379,7 @@ export default function App() {
             </div>
 
             {/* Interactive Filter Toolbar */}
-            <div className="pointer-events-auto flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 bg-zinc-950/90 border border-white/12 p-3">
+            <div className="pointer-events-auto flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 bg-zinc-950/92 border border-white/12 p-3">
               <div
                 className="flex flex-wrap items-center gap-1"
                 role="group"
@@ -350,7 +400,7 @@ export default function App() {
                       type="button"
                       onClick={() => setCreatorFilter(tab.id)}
                       aria-pressed={active}
-                      className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ring-accent ${
+                      className={`px-3 py-2 sm:py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ring-accent ${
                         active ? 'bg-accent' : 'text-zinc-300 hover:text-white bg-black'
                       }`}
                     >
@@ -380,7 +430,7 @@ export default function App() {
                         type="button"
                         onClick={() => setStatusFilter(st.id)}
                         aria-pressed={active}
-                        className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ring-accent ${
+                        className={`px-3 py-2 sm:py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ring-accent ${
                           active ? 'bg-accent' : 'text-zinc-300 hover:text-white bg-black'
                         }`}
                       >
@@ -404,7 +454,7 @@ export default function App() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search I2P, Reticulum, waifu..."
-                    className="w-full bg-black border border-white/15 pl-9 pr-8 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-accent focus:outline-none"
+                    className="w-full bg-black border border-white/15 pl-9 pr-8 py-2 sm:py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-accent focus:outline-none"
                   />
                   {searchQuery && (
                     <button
@@ -457,6 +507,34 @@ export default function App() {
                 onImportArchive={handleImportArchive}
                 onResetArchive={handleResetArchive}
               />
+            </div>
+
+            {/* Jomor-inspired Final Callout Banner */}
+            <div className="pointer-events-auto border border-white/12 bg-black/90 p-8 sm:p-12 text-center space-y-4">
+              <div className="font-display text-3xl sm:text-5xl font-bold uppercase tracking-tight">
+                <span className="text-white">Still Chasing </span>
+                <span className="text-stroke-accent">Perfection.</span>
+              </div>
+              <p className="text-sm text-zinc-400 max-w-lg mx-auto">
+                Pure black AMOLED canvas, full 3D orbital Jester core, every build preserved without
+                filters.
+              </p>
+              <div className="pt-2 flex justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setOrbitMode(true)}
+                  className="bg-accent edgerunner-cut-sm px-5 py-2.5 text-xs font-semibold uppercase tracking-wide cursor-pointer ring-accent"
+                >
+                  Enter 3D Orbit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQrModalOpen(true)}
+                  className="border border-white/20 px-5 py-2.5 text-xs font-semibold text-zinc-200 hover:border-accent-soft cursor-pointer ring-accent"
+                >
+                  Share QR
+                </button>
+              </div>
             </div>
           </section>
         </main>
