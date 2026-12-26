@@ -5,7 +5,7 @@ Personal website and interactive 3D project archive for **Agent.69**, designed f
 ## Architecture & Technical Decisions
 
 - **Frontend Stack**: React 19 + TypeScript + Vite + Tailwind CSS v4. Chosen for fast static bundle generation (`dist/`), zero server runtime requirements, and predictable subpath resolution (`base: './'`) inside any GitHub Pages repository (`https://<user>.github.io/<repo>/`).
-- **Procedural 3D Engine (`src/three/jesterScene.ts`)**: Uses Three.js (`WebGLRenderer` with `ACESFilmicToneMapping`, `RoomEnvironment` PMREM studio reflections, and `THREE.Group` composite geometry) instead of external `.glb` or `.hdr` network fetches. This eliminates 404 failures, reduces bundle weight, and guarantees instant offline/Pages rendering.
+- **Procedural 3D Engine (`src/three/astrolabeScene.ts`)**: Uses Three.js (`WebGLRenderer` with `ACESFilmicToneMapping`, `RoomEnvironment` PMREM studio reflections, luminance-tinted emblem mapping from the attached Jester icon, and 3 tilted glowing orbital rings with animated comet arcs) instead of external `.glb` or `.hdr` network fetches. This eliminates 404 failures, reduces bundle weight, and guarantees instant offline/Pages rendering.
   - **Software-WebGL & Battery Pacing**: Automatically probes `WEBGL_debug_renderer_info` for software renderers (SwiftShader/llvmpipe) and supports a 3-tier Power Mode (`Fast`, `Balanced`, `Battery Saver`), falling back to on-demand rendering and `gl.fenceSync` (`afterDraw`) pacing so low-power devices and headless environments never stall.
 - **AMOLED Cyberpunk Edgerunner Theme (`src/data/theme.ts`, `src/index.css`)**: Built on a pure `#000000` AMOLED canvas with six user-selectable CSS-variable accent themes (`Cyan`, `Red`, `Yellow`, `Pink`, `Green`, `Purple`) synced live to both DOM controls and Three.js materials/lights.
 - **Portable Data & QR Handoff (`src/utils/archive.ts`, `src/components/QrShareModal.tsx`)**: Full schema-validated JSON export/import (`agent69-archive-v1`) and client-side SVG QR generation (`qrcode`, ISO/IEC 18004) without external API calls.
@@ -25,19 +25,19 @@ Personal website and interactive 3D project archive for **Agent.69**, designed f
 ```text
 src/
   components/
-    Header.tsx              # 3-zone top navigation bar
-    JesterObservatory3D.tsx # Isolated WebGL mount + collapsible bottom dock
-    ProjectCard.tsx         # Zero-pill archive entry card
+    ArchiveCard.tsx         # Zero-pill archive entry card
+    FeaturedShowcase.tsx    # Alternating Jomor-inspired active-build showcase chapters
+    OrbitalStage3D.tsx      # Full-viewport WebGL mount + Orbit Mode controls
     ProjectModal.tsx        # Full uncensored project story & Back/Next navigation
     QrShareModal.tsx        # Live SVG QR generator & link copy/download
     SettingsPanel.tsx       # Accents, power modes, orientation, import/export, Guide, Specs
-    ShowcaseSection.tsx     # Alternating active-build kinetic showcase chapters
+    SiteHeader.tsx          # 3-zone desktop header & mobile circular menu overlay
   data/
     projects.ts             # Full Agent.69 archive, stats & filter logic
     projects.test.ts        # Node unit tests for filtering & stats
     theme.ts                # 6-accent theme definitions & localStorage persistence
   three/
-    jesterScene.ts          # Procedural 3D Jester Core, 18 project satellites & raycasting
+    astrolabeScene.ts       # Procedural 3D Jester Astrolabe, orbital rings & raycasting
   utils/
     archive.ts              # JSON serialization & strict import validation
     archive.test.ts         # Node unit tests for JSON round-trip & error rejection

@@ -109,7 +109,7 @@ export function SettingsPanel({
             <div>
               <h3 className="font-display text-lg font-semibold text-white">Accent Color</h3>
               <p className="text-xs text-zinc-400 mt-1">
-                Applies across UI highlights, typography accents, and the 3D Cybernetic Jester Core.
+                Applies across UI highlights, typography accents, and the 3D Jester Astrolabe.
               </p>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2" role="group" aria-label="Accent color">
@@ -285,10 +285,10 @@ export function SettingsPanel({
             <div className="space-y-2">
               <h4 className="font-semibold text-white">Exploring the 3D Scene</h4>
               <p>
-                Drag anywhere inside the 3D window to spin around the Agent.69 Jester mask, or scroll
-                to zoom closer. Each floating gem around the three rings is one of Agent.69&apos;s
-                projects — glowing gems are still alive, and dark shards are dead projects. Click any
-                gem to open its full story.
+                Drag open space on the page or tap <strong>3D Orbit</strong> to spin 360° around
+                the Agent.69 Jester Astrolabe and zoom in. Each orbiting shape on the three tilted
+                rings represents a project — glowing crystals are alive, and dark shards are dead.
+                Click any orbiting gem to open its full story.
               </p>
             </div>
             <div className="space-y-2">

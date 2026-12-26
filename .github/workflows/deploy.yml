@@ -35,7 +35,7 @@ jobs:
           fi
 
       - name: Run unit tests
-        run: npx tsx --test src/data/projects.test.ts src/utils/archive.test.ts
+        run: npx tsx --test src/data/projects.test.ts src/utils/archive.test.ts src/three/swarmMath.test.ts
 
       - name: Typecheck
         run: npm run lint
