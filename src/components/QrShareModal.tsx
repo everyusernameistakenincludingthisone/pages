@@ -78,7 +78,7 @@ export function QrShareModal({ open, accentHex, onClose }: QrShareModalProps) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-zinc-950 border border-white/15 edgerunner-cut p-6 space-y-5"
+        className="w-full max-w-md bg-[#111114] border border-white/15 p-6 space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-3">

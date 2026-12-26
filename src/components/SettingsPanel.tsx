@@ -22,7 +22,7 @@ const SPECIFICATIONS = [
   { name: 'HTML5 Living Standard', role: 'Semantic document structure, landmarks, and metadata' },
   { name: 'CSS Color & Custom Properties (W3C)', role: 'AMOLED black surface palette and live 6-accent theme switching' },
   { name: 'ECMAScript 2022 & TypeScript', role: 'Strict typed application logic, state, and unit-tested archive parsers' },
-  { name: 'WebGL 2.0 & Three.js', role: 'Hardware-accelerated 3D Jester Core, RoomEnvironment IBL, and software-WebGL pacing' },
+  { name: 'WebGL 2.0 & Three.js', role: 'Interactive 3D topographic ridges, instanced monolith grid, and wireframe terrain' },
   { name: 'WAI-ARIA 1.2 & WCAG 2.1 AA', role: 'Keyboard focus rings, screen-reader labels, high-contrast typography' },
   { name: 'RFC 8259 JSON', role: 'Portable backup export and schema-validated archive import' },
   { name: 'ISO/IEC 18004 QR Code', role: 'Client-side SVG QR generation for instant mobile handoff' },
@@ -105,11 +105,11 @@ export function SettingsPanel({
         {/* Controls Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Accent Color Selector */}
-          <div className="bg-zinc-950 border border-white/10 p-6 space-y-4">
+          <div className="bg-[#111114]/92 border border-white/10 p-6 space-y-4">
             <div>
               <h3 className="font-display text-lg font-semibold text-white">Accent Color</h3>
               <p className="text-xs text-zinc-400 mt-1">
-                Applies across UI highlights, typography accents, and the 3D Jester Astrolabe.
+                Applies across UI highlights, the 3D terrain ridge lines, and alive horizon monoliths.
               </p>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2" role="group" aria-label="Accent color">
@@ -140,18 +140,18 @@ export function SettingsPanel({
           </div>
 
           {/* Power Mode */}
-          <div className="bg-zinc-950 border border-white/10 p-6 space-y-4">
+          <div className="bg-[#111114]/92 border border-white/10 p-6 space-y-4">
             <div>
               <h3 className="font-display text-lg font-semibold text-white">Power Mode</h3>
               <p className="text-xs text-zinc-400 mt-1">
-                Control 3D orbital motion and background animations to conserve battery.
+                Control 3D motion and background animations to conserve battery.
               </p>
             </div>
             <div className="grid grid-cols-3 gap-2" role="group" aria-label="Power mode">
               {(
                 [
                   { id: 'fast', label: 'Fast', desc: 'Full 3D motion' },
-                  { id: 'balanced', label: 'Balanced', desc: 'Moderate orbit' },
+                  { id: 'balanced', label: 'Balanced', desc: 'Moderate motion' },
                   { id: 'battery', label: 'Battery Saver', desc: 'Static on-demand 3D' },
                 ] as const
               ).map((mode) => {
@@ -177,7 +177,7 @@ export function SettingsPanel({
           </div>
 
           {/* Layout Orientation Toggle */}
-          <div className="bg-zinc-950 border border-white/10 p-6 space-y-4">
+          <div className="bg-[#111114]/92 border border-white/10 p-6 space-y-4">
             <div>
               <h3 className="font-display text-lg font-semibold text-white">
                 Orientation Layout
@@ -215,7 +215,7 @@ export function SettingsPanel({
           </div>
 
           {/* Data Portability */}
-          <div className="bg-zinc-950 border border-white/10 p-6 space-y-4">
+          <div className="bg-[#111114]/92 border border-white/10 p-6 space-y-4">
             <div>
               <h3 className="font-display text-lg font-semibold text-white">
                 Import &amp; Export Archive
@@ -279,16 +279,17 @@ export function SettingsPanel({
         </div>
 
         {/* Plain-English User Guide */}
-        <div className="bg-zinc-950 border border-white/10 p-6 sm:p-8 space-y-4">
+        <div className="bg-[#111114]/92 border border-white/10 p-6 sm:p-8 space-y-4">
           <h3 className="font-display text-xl font-bold text-white">User Guide</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-zinc-300 leading-relaxed">
             <div className="space-y-2">
-              <h4 className="font-semibold text-white">Exploring the 3D Scene</h4>
+              <h4 className="font-semibold text-white">Interactive 3D Terrain</h4>
               <p>
-                Drag open space on the page or tap <strong>3D Orbit</strong> to spin 360° around
-                the Agent.69 Jester Astrolabe and zoom in. Each orbiting shape on the three tilted
-                rings represents a project — glowing crystals are alive, and dark shards are dead.
-                Click any orbiting gem to open its full story.
+                Move your cursor across the page to raise the 3D topographic surface beneath your
+                hand, and tap any open space (or press <strong>Space</strong>) to send a seismic
+                wave across the ridges and monolith columns. Press <strong>M</strong> to switch
+                between <strong>Ridges</strong>, <strong>Blocks</strong>, and{' '}
+                <strong>Wireframe</strong>, or <strong>H</strong> to toggle relief height.
               </p>
             </div>
             <div className="space-y-2">
@@ -304,7 +305,7 @@ export function SettingsPanel({
         </div>
 
         {/* Specifications List (at the very end of Settings) */}
-        <div className="bg-zinc-950 border border-white/10 p-6 sm:p-8 space-y-4">
+        <div className="bg-[#111114]/92 border border-white/10 p-6 sm:p-8 space-y-4">
           <h3 className="font-display text-xl font-bold text-white">Specifications</h3>
           <dl className="divide-y divide-white/10">
             {SPECIFICATIONS.map((spec) => (

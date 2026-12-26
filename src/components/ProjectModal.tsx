@@ -34,7 +34,7 @@ export function ProjectModal({ project, onClose, onPrev, onNext }: ProjectModalP
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-zinc-950 border border-white/15 edgerunner-cut p-6 sm:p-8 max-h-[88vh] overflow-y-auto space-y-6"
+        className="w-full max-w-2xl bg-[#111114] border border-white/15 p-6 sm:p-8 max-h-[88vh] overflow-y-auto space-y-6"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top bar with consistent Back + Close */}

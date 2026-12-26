@@ -99,7 +99,7 @@ export const INITIAL_PROJECTS: ProjectItem[] = [
     creator: 'ai',
     status: 'alive',
     platform: 'Web · GitHub Pages',
-    tagline: 'This exact Cyberpunk Edgerunner archive & 3D observatory.',
+    tagline: 'This exact brutalist archive & interactive 3D terrain.',
     description:
       'The website you are looking at right now. I was gonna make it myself, but web is not perfect enough to give my time.',
   },
