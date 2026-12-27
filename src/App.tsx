@@ -6,15 +6,18 @@ import {
   LayoutGrid,
   List,
   Mountain,
+  Plus,
   Search,
   Shuffle,
   Waves,
   X,
 } from 'lucide-react';
 import { ArchiveCard } from './components/ArchiveCard';
+import { FaqSection } from './components/FaqSection';
 import { FeaturedShowcase } from './components/FeaturedShowcase';
 import { InteractiveTerrain3D } from './components/InteractiveTerrain3D';
 import { JesterPortraitCard } from './components/JesterPortraitCard';
+import { ProjectEditorModal } from './components/ProjectEditorModal';
 import { ProjectModal } from './components/ProjectModal';
 import { QrShareModal } from './components/QrShareModal';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -22,10 +25,12 @@ import { SiteHeader } from './components/SiteHeader';
 import {
   AGENT_PROFILE,
   CREATOR_LABELS,
+  INITIAL_FAQS,
   INITIAL_PROJECTS,
   computeProjectStats,
   filterProjects,
   type CreatorGroup,
+  type FaqItem,
   type ProjectItem,
   type ProjectStatus,
 } from './data/projects';
@@ -33,9 +38,12 @@ import {
   ACCENT_LIST,
   ACCENT_THEMES,
   DEFAULT_PREFERENCES,
-  applyAccentToDocument,
+  applyPreferencesToDocument,
   loadPreferences,
+  reorderItems,
   savePreferences,
+  type CreatorTabId,
+  type NavTabId,
   type UserPreferences,
 } from './data/theme';
 import {
@@ -44,55 +52,67 @@ import {
   type ReliefMode,
   type SurfaceMode,
 } from './three/terrainMath';
+import { parseArchiveImport, serializeArchive } from './utils/archive';
 
-const PROJECTS_STORAGE_KEY = 'agent69.projects.v1';
+const ARCHIVE_STORAGE_KEY = 'agent69.projects.v2';
 
-function loadStoredProjects(): ProjectItem[] {
-  if (typeof window === 'undefined') return INITIAL_PROJECTS;
+function loadInitialArchive(): { projects: ProjectItem[]; faqs: FaqItem[] } {
+  if (typeof window === 'undefined') {
+    return { projects: INITIAL_PROJECTS, faqs: INITIAL_FAQS };
+  }
   try {
-    const raw = window.localStorage.getItem(PROJECTS_STORAGE_KEY);
-    if (!raw) return INITIAL_PROJECTS;
-    const parsed = JSON.parse(raw) as ProjectItem[];
-    if (Array.isArray(parsed) && parsed.length > 0 && parsed[0]?.id && parsed[0]?.name) {
-      return parsed;
+    const raw = window.localStorage.getItem(ARCHIVE_STORAGE_KEY);
+    if (!raw) return { projects: INITIAL_PROJECTS, faqs: INITIAL_FAQS };
+    const parsed = parseArchiveImport(raw);
+    if (parsed.ok) {
+      return { projects: parsed.projects, faqs: parsed.faqs };
     }
-    return INITIAL_PROJECTS;
+    return { projects: INITIAL_PROJECTS, faqs: INITIAL_FAQS };
   } catch {
-    return INITIAL_PROJECTS;
+    return { projects: INITIAL_PROJECTS, faqs: INITIAL_FAQS };
   }
 }
 
 export default function App() {
-  const [projects, setProjects] = useState<ProjectItem[]>(loadStoredProjects);
+  const initialArchive = useMemo(() => loadInitialArchive(), []);
+  const [projects, setProjects] = useState<ProjectItem[]>(initialArchive.projects);
+  const [faqs, setFaqs] = useState<FaqItem[]>(initialArchive.faqs);
   const [preferences, setPreferences] = useState<UserPreferences>(loadPreferences);
   const [creatorFilter, setCreatorFilter] = useState<CreatorGroup | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<ProjectStatus | 'all'>('all');
   const [archiveView, setArchiveView] = useState<'grid' | 'index'>('grid');
   const [query, setQuery] = useState<string>('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editorState, setEditorState] = useState<{ open: boolean; project: ProjectItem | null }>({
+    open: false,
+    project: null,
+  });
   const [qrOpen, setQrOpen] = useState<boolean>(false);
   const [scrollProgress, setScrollProgress] = useState<number>(0);
-  const [surfaceMode, setSurfaceMode] = useState<SurfaceMode>('ridges');
+  const [surfaceMode, setSurfaceMode] = useState<SurfaceMode>('blocks');
   const [relief, setRelief] = useState<ReliefMode>('high');
   const [rippleKey, setRippleKey] = useState<number>(0);
+  const [dragCreatorIdx, setDragCreatorIdx] = useState<number | null>(null);
 
-  // Sync accent theme CSS vars & battery-mode motion class
+  // Sync accent theme CSS vars, independent UI/text scaling, & battery motion class
   useEffect(() => {
-    applyAccentToDocument(preferences.accent);
+    applyPreferencesToDocument(preferences);
     savePreferences(preferences);
-    document.documentElement.classList.toggle('reduce-motion', preferences.powerMode === 'battery');
   }, [preferences]);
 
-  // Persist user-imported archive edits locally
+  // Persist user archive edits (projects + FAQs) locally
   useEffect(() => {
     try {
-      window.localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects));
+      window.localStorage.setItem(
+        ARCHIVE_STORAGE_KEY,
+        serializeArchive(projects, preferences, faqs),
+      );
     } catch {
       // Ignore storage quota errors
     }
-  }, [projects]);
+  }, [projects, faqs, preferences]);
 
-  // Track normalized scroll progress (0..1) across the entire document height
+  // Track normalized scroll progress (0..1)
   useEffect(() => {
     let raf = 0;
     const updateScroll = () => {
@@ -153,7 +173,7 @@ export default function App() {
       const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.code === 'Space' && !selectedId && !qrOpen) {
+      if (e.code === 'Space' && !selectedId && !qrOpen && !editorState.open) {
         e.preventDefault();
         triggerRipple();
       } else if (e.key === 'm' || e.key === 'M') {
@@ -171,6 +191,7 @@ export default function App() {
   }, [
     selectedId,
     qrOpen,
+    editorState.open,
     triggerRipple,
     handleCycleSurface,
     handleToggleRelief,
@@ -208,6 +229,50 @@ export default function App() {
     setSelectedId(projects[nextIdx].id);
   }, [projects, selectedIndex]);
 
+  const handleSaveProject = useCallback((item: ProjectItem, isNew: boolean) => {
+    setProjects((prev) => {
+      if (isNew) {
+        return [...prev, item];
+      }
+      return prev.map((p) => (p.id === item.id ? item : p));
+    });
+    setSelectedId(item.id);
+  }, []);
+
+  const handleDeleteProject = useCallback((id: string) => {
+    setProjects((prev) => prev.filter((p) => p.id !== id));
+    setSelectedId((curr) => (curr === id ? null : curr));
+  }, []);
+
+  const handleSaveFaq = useCallback((item: FaqItem, isNew: boolean) => {
+    setFaqs((prev) => {
+      if (isNew) return [...prev, item];
+      return prev.map((f) => (f.id === item.id ? item : f));
+    });
+  }, []);
+
+  const handleDeleteFaq = useCallback((id: string) => {
+    setFaqs((prev) => prev.filter((f) => f.id !== id));
+  }, []);
+
+  const handleReorderNav = useCallback((nextOrder: NavTabId[]) => {
+    setPreferences((prev) => ({ ...prev, navOrder: nextOrder }));
+  }, []);
+
+  const handleReorderCreatorTabs = useCallback((nextOrder: CreatorTabId[]) => {
+    setPreferences((prev) => ({ ...prev, creatorTabOrder: nextOrder }));
+  }, []);
+
+  const handleQrScanText = useCallback((text: string) => {
+    const parsed = parseArchiveImport(text);
+    if (parsed.ok) {
+      setProjects(parsed.projects);
+      setFaqs(parsed.faqs);
+      setPreferences(parsed.preferences);
+      setQrOpen(false);
+    }
+  }, []);
+
   const jumpToArchiveFilter = (creator: CreatorGroup | 'all', status: ProjectStatus | 'all') => {
     setCreatorFilter(creator);
     setStatusFilter(status);
@@ -219,18 +284,24 @@ export default function App() {
     }
   };
 
-  const handleImportArchive = (nextProjects: ProjectItem[], nextPrefs: UserPreferences) => {
+  const handleImportArchive = (
+    nextProjects: ProjectItem[],
+    nextFaqs: FaqItem[],
+    nextPrefs: UserPreferences,
+  ) => {
     setProjects(nextProjects);
+    setFaqs(nextFaqs);
     setPreferences(nextPrefs);
   };
 
   const handleResetArchive = () => {
     setProjects(INITIAL_PROJECTS);
+    setFaqs(INITIAL_FAQS);
     setPreferences(DEFAULT_PREFERENCES);
     setCreatorFilter('all');
     setStatusFilter('all');
     setQuery('');
-    setSurfaceMode('ridges');
+    setSurfaceMode('blocks');
     setRelief('high');
   };
 
@@ -243,8 +314,8 @@ export default function App() {
       : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
   return (
-    <div id="top" className="min-h-screen bg-[#09090b] text-zinc-100 relative overflow-x-clip">
-      {/* Full-page interactive 3D topographic terrain & monolith horizon — zero rings, zero orbit, zero scroll trap */}
+    <div id="top" className="min-h-screen bg-black text-zinc-100 relative overflow-x-clip">
+      {/* Full-page interactive 3D topographic terrain & monolith horizon (zero rings, zero orbit, zero scroll trap) */}
       <InteractiveTerrain3D
         projects={projects}
         accent={preferences.accent}
@@ -255,9 +326,14 @@ export default function App() {
         rippleKey={rippleKey}
       />
 
-      <SiteHeader onOpenQr={() => setQrOpen(true)} scrollProgress={scrollProgress} />
+      <SiteHeader
+        navOrder={preferences.navOrder}
+        onReorderNav={handleReorderNav}
+        onOpenQr={() => setQrOpen(true)}
+        scrollProgress={scrollProgress}
+      />
 
-      <main className="relative z-10">
+      <main className="relative z-10 ui-scaled">
         {/* HERO SECTION — Split brutalist editorial composition over live 3D terrain */}
         <section className="relative pt-24 sm:pt-32 pb-16 sm:pb-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-12">
@@ -269,13 +345,13 @@ export default function App() {
                 </div>
 
                 <h1 className="font-display font-bold tracking-[-0.035em] leading-[0.98] text-[clamp(2.6rem,6vw,5.25rem)] text-white">
-                  Always thriving for{' '}
+                  Always striving for{' '}
                   <span className="text-accent">perfection.</span>
                 </h1>
 
                 <p className="text-base sm:text-lg text-zinc-300 max-w-xl leading-relaxed">
-                  I am <strong className="text-white font-semibold">Agent.69</strong>. History of my
-                  builds across{' '}
+                  I am <strong className="text-white font-semibold">Agent.69</strong> and this is my
+                  personal website. History of my builds across{' '}
                   <button
                     type="button"
                     onClick={() => jumpToArchiveFilter('ai', 'all')}
@@ -299,7 +375,7 @@ export default function App() {
                   >
                     Both
                   </button>{' '}
-                  — uncensored jokes, rants, and lost files intact.
+                  — with FAQ, uncensored jokes, rants, and lost files intact.
                 </p>
 
                 {/* Primary Actions */}
@@ -315,7 +391,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleRandomProject}
-                    className="px-5 py-3 border border-white/20 bg-[#111114]/90 hover:border-accent hover:text-accent text-sm font-medium text-white flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap ring-accent"
+                    className="px-5 py-3 border border-white/20 bg-black/90 hover:border-accent hover:text-accent text-sm font-medium text-white flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap ring-accent"
                   >
                     <Shuffle className="w-4 h-4" aria-hidden="true" />
                     <span>Random Story</span>
@@ -332,7 +408,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={triggerRipple}
-                      className="px-3.5 py-2 border border-accent bg-[#111114]/90 hover:bg-accent-soft text-xs font-medium text-accent flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ring-accent"
+                      className="px-3.5 py-2 border border-accent bg-black/90 hover:bg-accent-soft text-xs font-medium text-accent flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ring-accent"
                     >
                       <Waves className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Ripple Terrain</span>
@@ -341,7 +417,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleCycleSurface}
-                      className="px-3.5 py-2 border border-white/15 bg-[#111114]/90 hover:border-accent hover:text-accent text-xs font-medium text-zinc-200 flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ring-accent"
+                      className="px-3.5 py-2 border border-white/15 bg-black/90 hover:border-accent hover:text-accent text-xs font-medium text-zinc-200 flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ring-accent"
                     >
                       <Layers className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
                       <span>Surface: {SURFACE_MODE_LABELS[surfaceMode]}</span>
@@ -351,7 +427,7 @@ export default function App() {
                       type="button"
                       onClick={handleToggleRelief}
                       aria-pressed={relief === 'high'}
-                      className="px-3.5 py-2 border border-white/15 bg-[#111114]/90 hover:border-accent hover:text-accent text-xs font-medium text-zinc-200 flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ring-accent"
+                      className="px-3.5 py-2 border border-white/15 bg-black/90 hover:border-accent hover:text-accent text-xs font-medium text-zinc-200 flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ring-accent"
                     >
                       <Mountain className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Relief: {relief === 'high' ? 'High' : 'Low'}</span>
@@ -360,7 +436,7 @@ export default function App() {
 
                   {/* Accent Swatches */}
                   <div
-                    className="flex items-center gap-2.5"
+                    className="flex flex-wrap items-center gap-2.5"
                     role="group"
                     aria-label="Quick accent color selector"
                   >
@@ -379,7 +455,7 @@ export default function App() {
                           aria-pressed={active}
                           className={`w-5 h-5 cursor-pointer transition-transform duration-150 ring-accent ${
                             active
-                              ? 'scale-125 ring-2 ring-white ring-offset-2 ring-offset-[#09090b]'
+                              ? 'scale-125 ring-2 ring-white ring-offset-2 ring-offset-black'
                               : 'opacity-70 hover:opacity-100 hover:scale-110'
                           }`}
                           style={{ backgroundColor: theme.hex }}
@@ -393,7 +469,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Right Column: Clean Interactive 3D-Tilt Jester Portrait Plaque (Zero Circles / Rings!) */}
+              {/* Right Column: Clean Interactive 3D-Tilt Jester Portrait Plaque */}
               <div className="lg:col-span-5 flex justify-center lg:justify-end">
                 <JesterPortraitCard
                   onRipple={triggerRipple}
@@ -408,7 +484,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => jumpToArchiveFilter('all', 'all')}
-                className="text-left p-5 border border-white/10 bg-[#111114]/88 hover:border-accent transition-colors cursor-pointer ring-accent"
+                className="text-left p-5 border border-white/10 bg-[#070709]/88 hover:border-accent transition-colors cursor-pointer ring-accent"
               >
                 <div className="text-xs text-zinc-400">Total Archived</div>
                 <div className="font-display font-mono-tabular text-3xl sm:text-4xl font-bold text-white mt-2">
@@ -418,7 +494,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => jumpToArchiveFilter('all', 'alive')}
-                className="text-left p-5 border border-white/10 bg-[#111114]/88 hover:border-accent transition-colors cursor-pointer ring-accent"
+                className="text-left p-5 border border-white/10 bg-[#070709]/88 hover:border-accent transition-colors cursor-pointer ring-accent"
               >
                 <div className="text-xs text-zinc-400">Still Alive</div>
                 <div className="font-display font-mono-tabular text-3xl sm:text-4xl font-bold text-accent mt-2">
@@ -428,7 +504,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => jumpToArchiveFilter('all', 'dead')}
-                className="text-left p-5 border border-white/10 bg-[#111114]/88 hover:border-accent transition-colors cursor-pointer ring-accent"
+                className="text-left p-5 border border-white/10 bg-[#070709]/88 hover:border-accent transition-colors cursor-pointer ring-accent"
               >
                 <div className="text-xs text-zinc-400">Killed / Lost</div>
                 <div className="font-display font-mono-tabular text-3xl sm:text-4xl font-bold text-zinc-300 mt-2">
@@ -438,7 +514,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleRandomProject}
-                className="text-left p-5 border border-white/10 bg-[#111114]/88 hover:border-accent transition-colors cursor-pointer ring-accent"
+                className="text-left p-5 border border-white/10 bg-[#070709]/88 hover:border-accent transition-colors cursor-pointer ring-accent"
               >
                 <div className="text-xs text-zinc-400">AI / Me / Both</div>
                 <div className="font-display font-mono-tabular text-2xl sm:text-3xl font-bold text-white mt-3">
@@ -453,18 +529,18 @@ export default function App() {
         {/* Quiet Editorial Marquee Divider */}
         <div
           aria-hidden="true"
-          className="border-y border-white/10 bg-[#09090b]/92 py-3.5 overflow-hidden select-none"
+          className="border-y border-white/10 bg-black/94 py-3.5 overflow-hidden select-none"
         >
           <div className="flex whitespace-nowrap animate-marquee text-xs font-mono-tabular tracking-[0.16em] text-zinc-400">
             {Array.from({ length: 2 }).map((_, loopIdx) => (
               <div key={loopIdx} className="flex items-center shrink-0">
                 <span className="mx-6 text-white">Agent.69</span>
                 <span className="text-accent">/</span>
-                <span className="mx-6">Always thriving for perfection</span>
+                <span className="mx-6">Always striving for perfection</span>
                 <span className="text-accent">/</span>
                 <span className="mx-6">I2P · Reticulum · Freenet · Edge AI</span>
                 <span className="text-accent">/</span>
-                <span className="mx-6">Uncensored archive</span>
+                <span className="mx-6">Kotlin for me · Rust for AI</span>
                 <span className="text-accent">/</span>
                 <span className="mx-6">Perfection is the key to sex</span>
                 <span className="text-accent">/</span>
@@ -473,19 +549,19 @@ export default function App() {
           </div>
         </div>
 
-        {/* Active Builds Showcase (Asymmetric Bento Grid) */}
+        {/* Active Builds Showcase (3 Alive Builds: Personal website, i2p browser, RC) */}
         <FeaturedShowcase projects={projects} onSelectProject={handleSelectProject} />
 
-        {/* Complete 18-Project Filterable Archive with Grid / Index Toggle */}
+        {/* Complete Filterable & Editable Project Archive */}
         <section
           id="archive"
           aria-labelledby="archive-heading"
-          className="border-t border-white/10 bg-[#09090b]/82 py-20 sm:py-28"
+          className="border-t border-white/10 bg-black/84 py-20 sm:py-28"
         >
           <div className={`px-4 sm:px-6 lg:px-10 space-y-10 ${orientationClass}`}>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
               <div className="space-y-2 max-w-xl">
-                <div className="text-xs font-mono-tabular text-accent">02. Complete History</div>
+                <div className="text-xs font-mono-tabular text-accent">02. History of Stuff</div>
                 <h2
                   id="archive-heading"
                   className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white"
@@ -493,45 +569,56 @@ export default function App() {
                   Project Archive
                 </h2>
                 <p className="text-sm sm:text-[15px] text-zinc-400 leading-relaxed">
-                  Every project built by AI, solo, or both. Click any entry to read the full
-                  uncensored story and cause of death.
+                  Every project built by AI, solo, or both. Click any entry to read or edit the full
+                  uncensored story.
                 </p>
               </div>
 
-              <label className="relative w-full md:w-72 block">
-                <span className="sr-only">Search archive</span>
-                <Search
-                  className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search builds, rants, tech..."
-                  className="w-full h-11 bg-[#111114] border border-white/15 focus:border-accent pl-10 pr-9 text-sm text-white placeholder:text-zinc-500 outline-none"
-                />
-                {query && (
-                  <button
-                    type="button"
-                    onClick={() => setQuery('')}
-                    aria-label="Clear search"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white p-1 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
-                )}
-              </label>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
+                <label className="relative w-full sm:w-64 block">
+                  <span className="sr-only">Search archive</span>
+                  <Search
+                    className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search builds, rants, tech..."
+                    className="w-full h-11 bg-[#070709] border border-white/15 focus:border-accent pl-10 pr-9 text-sm text-white placeholder:text-zinc-500 outline-none"
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery('')}
+                      aria-label="Clear search"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white p-1 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setEditorState({ open: true, project: null })}
+                  className="h-11 px-4 bg-accent text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ring-accent"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>Add Project</span>
+                </button>
+              </div>
             </div>
 
-            {/* Filter & View Toolbar */}
+            {/* Filter & View Toolbar with Drag-Reorderable Creator Tabs */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-y border-white/10 py-4">
               <div
                 className="flex flex-wrap items-center gap-2"
                 role="group"
-                aria-label="Filter by creator"
+                aria-label="Filter by creator (drag tabs to reorder)"
               >
-                {(['all', 'ai', 'me', 'both'] as const).map((group) => {
+                {preferences.creatorTabOrder.map((group, idx) => {
                   const active = creatorFilter === group;
                   const label = group === 'all' ? 'All' : CREATOR_LABELS[group];
                   const count = group === 'all' ? stats.total : stats.byCreator[group].total;
@@ -539,16 +626,29 @@ export default function App() {
                     <button
                       key={group}
                       type="button"
+                      draggable
+                      onDragStart={() => setDragCreatorIdx(idx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (dragCreatorIdx !== null && dragCreatorIdx !== idx) {
+                          handleReorderCreatorTabs(
+                            reorderItems(preferences.creatorTabOrder, dragCreatorIdx, idx),
+                          );
+                        }
+                        setDragCreatorIdx(null);
+                      }}
+                      onDragEnd={() => setDragCreatorIdx(null)}
+                      title="Drag to reorder tab"
                       onClick={() => {
                         setCreatorFilter(group);
                         triggerRipple();
                       }}
                       aria-pressed={active}
-                      className={`px-3.5 py-2 text-xs font-medium border cursor-pointer transition-colors whitespace-nowrap ring-accent ${
+                      className={`px-3.5 py-2 text-xs font-medium border cursor-grab active:cursor-grabbing transition-colors whitespace-nowrap ring-accent ${
                         active
                           ? 'border-accent bg-accent-soft text-white'
-                          : 'border-white/10 bg-[#111114] text-zinc-400 hover:text-white hover:border-white/30'
-                      }`}
+                          : 'border-white/10 bg-[#070709] text-zinc-400 hover:text-white hover:border-white/30'
+                      } ${dragCreatorIdx === idx ? 'opacity-45' : ''}`}
                     >
                       {label} <span className="font-mono-tabular opacity-65">{count}</span>
                     </button>
@@ -558,7 +658,7 @@ export default function App() {
 
               <div className="flex flex-wrap items-center gap-2">
                 <div
-                  className="flex items-center gap-1 p-1 bg-[#111114] border border-white/10"
+                  className="flex items-center gap-1 p-1 bg-[#070709] border border-white/10"
                   role="group"
                   aria-label="Filter by status"
                 >
@@ -586,7 +686,7 @@ export default function App() {
 
                 {/* Grid / Index List Switcher */}
                 <div
-                  className="flex items-center gap-1 p-1 bg-[#111114] border border-white/10"
+                  className="flex items-center gap-1 p-1 bg-[#070709] border border-white/10"
                   role="group"
                   aria-label="Archive view layout"
                 >
@@ -621,7 +721,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleRandomProject}
-                  className="px-3.5 py-2 border border-white/15 bg-[#111114] hover:border-accent hover:text-accent text-xs font-medium text-zinc-200 flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ring-accent"
+                  className="px-3.5 py-2 border border-white/15 bg-[#070709] hover:border-accent hover:text-accent text-xs font-medium text-zinc-200 flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ring-accent"
                 >
                   <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Random</span>
@@ -641,7 +741,7 @@ export default function App() {
                   ))}
                 </div>
               ) : (
-                <div className="border-t border-white/10 divide-y divide-white/10 bg-[#111114]/86">
+                <div className="border-t border-white/10 divide-y divide-white/10 bg-[#070709]/88">
                   {filteredProjects.map((project) => {
                     const isAlive = project.status === 'alive';
                     return (
@@ -682,7 +782,7 @@ export default function App() {
                 </div>
               )
             ) : (
-              <div className="border border-white/10 bg-[#111114] p-12 text-center space-y-4">
+              <div className="border border-white/10 bg-[#070709] p-12 text-center space-y-4">
                 <p className="text-sm text-zinc-300">
                   No archive entries match your current filter.
                 </p>
@@ -702,12 +802,20 @@ export default function App() {
           </div>
         </section>
 
+        {/* FAQ Section (Editable & Persisted) */}
+        <FaqSection
+          faqs={faqs}
+          onSaveFaq={handleSaveFaq}
+          onDeleteFaq={handleDeleteFaq}
+        />
+
         {/* Settings, User Guide & Specifications */}
-        <div className="bg-[#09090b]/88 px-4 sm:px-6 lg:px-10">
+        <div className="bg-black/88 px-4 sm:px-6 lg:px-10">
           <div className={orientationClass}>
             <SettingsPanel
               preferences={preferences}
               projects={projects}
+              faqs={faqs}
               onChangePreferences={setPreferences}
               onImportArchive={handleImportArchive}
               onResetArchive={handleResetArchive}
@@ -716,13 +824,13 @@ export default function App() {
         </div>
 
         {/* Closing Manifesto */}
-        <section className="border-t border-white/10 bg-[#09090b]/72 py-20 sm:py-28 px-4 sm:px-6 lg:px-10">
+        <section className="border-t border-white/10 bg-black/74 py-20 sm:py-28 px-4 sm:px-6 lg:px-10">
           <div className="max-w-7xl mx-auto flex flex-col items-start gap-6">
-            <div className="text-xs font-mono-tabular text-accent">Agent.69 Manifesto</div>
+            <div className="text-xs font-mono-tabular text-accent">Agent.69 Intro</div>
             <h2 className="font-display font-bold tracking-[-0.03em] text-[clamp(2.2rem,5vw,4.5rem)] leading-[1.02] text-white max-w-3xl">
-              Still chasing <span className="text-accent">perfection.</span>
+              Still striving for <span className="text-accent">perfection.</span>
             </h2>
-            <p className="text-base text-zinc-300 max-w-2xl leading-relaxed bg-[#111114]/88 border border-white/10 p-6">
+            <p className="text-base text-zinc-300 max-w-2xl leading-relaxed bg-[#070709]/88 border border-white/10 p-6">
               {AGENT_PROFILE.manifesto}
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -737,7 +845,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleCycleSurface}
-                className="px-4 py-3 border border-white/20 bg-[#111114]/90 hover:border-accent hover:text-accent text-sm font-medium text-white flex items-center gap-2 cursor-pointer transition-colors ring-accent"
+                className="px-4 py-3 border border-white/20 bg-black/90 hover:border-accent hover:text-accent text-sm font-medium text-white flex items-center gap-2 cursor-pointer transition-colors ring-accent"
               >
                 <Layers className="w-4 h-4 text-accent" aria-hidden="true" />
                 <span>Surface: {SURFACE_MODE_LABELS[surfaceMode]}</span>
@@ -745,7 +853,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setQrOpen(true)}
-                className="px-4 py-3 border border-white/20 bg-[#111114]/90 hover:border-accent hover:text-accent text-sm font-medium text-zinc-200 cursor-pointer transition-colors ring-accent"
+                className="px-4 py-3 border border-white/20 bg-black/90 hover:border-accent hover:text-accent text-sm font-medium text-zinc-200 cursor-pointer transition-colors ring-accent"
               >
                 Share QR
               </button>
@@ -753,7 +861,7 @@ export default function App() {
           </div>
         </section>
 
-        <footer className="border-t border-white/10 bg-[#09090b] py-8 px-4 sm:px-6 lg:px-10">
+        <footer className="border-t border-white/10 bg-black py-8 px-4 sm:px-6 lg:px-10">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-zinc-400">
             <div className="flex items-center gap-2.5">
               <img
@@ -767,10 +875,7 @@ export default function App() {
               <span aria-hidden="true">·</span>
               <span>Static GitHub Pages Archive</span>
             </div>
-            <a
-              href="#top"
-              className="hover:text-accent transition-colors ring-accent"
-            >
+            <a href="#top" className="hover:text-accent transition-colors ring-accent">
               Back to top ↑
             </a>
           </div>
@@ -782,9 +887,27 @@ export default function App() {
         onClose={() => setSelectedId(null)}
         onPrev={handlePrevProject}
         onNext={handleNextProject}
+        onEdit={(p) => {
+          setSelectedId(null);
+          setEditorState({ open: true, project: p });
+        }}
       />
 
-      <QrShareModal open={qrOpen} accentHex={accentHex} onClose={() => setQrOpen(false)} />
+      <ProjectEditorModal
+        open={editorState.open}
+        initialProject={editorState.project}
+        nextIndex={projects.reduce((max, p) => Math.max(max, p.index), 0) + 1}
+        onClose={() => setEditorState({ open: false, project: null })}
+        onSave={handleSaveProject}
+        onDelete={handleDeleteProject}
+      />
+
+      <QrShareModal
+        open={qrOpen}
+        accentHex={accentHex}
+        onClose={() => setQrOpen(false)}
+        onScanText={handleQrScanText}
+      />
     </div>
   );
 }

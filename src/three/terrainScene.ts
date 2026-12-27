@@ -57,8 +57,8 @@ export function createTerrainScene(
   const isCompact = width < 768;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x09090b);
-  scene.fog = new THREE.Fog(0x09090b, 14, 42);
+  scene.background = new THREE.Color(0x000000);
+  scene.fog = new THREE.Fog(0x000000, 14, 42);
 
   const camera = new THREE.PerspectiveCamera(42, width / height, 0.5, 90);
   camera.position.set(0, 7.2, 16.8);

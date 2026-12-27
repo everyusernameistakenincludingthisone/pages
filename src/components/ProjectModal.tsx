@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
 import { CREATOR_LABELS, type ProjectItem } from '../data/projects';
 
 interface ProjectModalProps {
@@ -7,9 +7,10 @@ interface ProjectModalProps {
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
+  onEdit?: (project: ProjectItem) => void;
 }
 
-export function ProjectModal({ project, onClose, onPrev, onNext }: ProjectModalProps) {
+export function ProjectModal({ project, onClose, onPrev, onNext, onEdit }: ProjectModalProps) {
   useEffect(() => {
     if (!project) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -27,17 +28,17 @@ export function ProjectModal({ project, onClose, onPrev, onNext }: ProjectModalP
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 sm:p-6"
+      className="fixed inset-0 z-50 bg-black/88 flex items-center justify-center p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-modal-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-[#111114] border border-white/15 p-6 sm:p-8 max-h-[88vh] overflow-y-auto space-y-6"
+        className="w-full max-w-2xl bg-[#09090b] border border-white/15 p-6 sm:p-8 max-h-[88vh] overflow-y-auto space-y-6"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top bar with consistent Back + Close */}
+        {/* Top bar with consistent Back + Edit + Close */}
         <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
           <button
             type="button"
@@ -48,14 +49,26 @@ export function ProjectModal({ project, onClose, onPrev, onNext }: ProjectModalP
             <span>Back to Archive</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={`Close ${project.name} details`}
-            className="text-zinc-400 hover:text-white p-2 cursor-pointer ring-accent"
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-2">
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(project)}
+                className="text-xs font-medium text-zinc-300 hover:text-accent border border-white/15 hover:border-accent px-3 py-1.5 flex items-center gap-1.5 cursor-pointer ring-accent"
+              >
+                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Edit</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={`Close ${project.name} details`}
+              className="text-zinc-400 hover:text-white p-2 cursor-pointer ring-accent"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {/* Metadata line (zero pills) */}

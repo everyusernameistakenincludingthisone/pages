@@ -140,7 +140,7 @@ export function FeaturedShowcase({ projects, onSelectProject }: FeaturedShowcase
     <section
       id="featured"
       aria-labelledby="featured-heading"
-      className="border-t border-white/10 bg-[#09090b]/78 py-20 sm:py-28"
+      className="border-t border-white/10 bg-black/78 py-20 sm:py-28"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -154,7 +154,9 @@ export function FeaturedShowcase({ projects, onSelectProject }: FeaturedShowcase
             </h2>
           </div>
           <p className="text-sm sm:text-[15px] text-zinc-400 max-w-md leading-relaxed">
-            The four builds that survived perfectionism, broken libraries, and lost Parrot OS files.
+            {aliveProjects.length === 1
+              ? 'The single build still standing.'
+              : `The ${aliveProjects.length} builds that survived perfectionism, broken libraries, and lost Parrot OS files.`}
           </p>
         </div>
 

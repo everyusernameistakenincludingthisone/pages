@@ -4,15 +4,17 @@
   --accent: #00F0FF;
   --accent-rgb: 0, 240, 255;
   --accent-contrast: #000000;
-  --surface-0: #09090b;
-  --surface-1: #111114;
-  --surface-2: #18181c;
+  --ui-scale: 1;
+  --text-scale: 1;
+  --surface-0: #000000;
+  --surface-1: #070709;
+  --surface-2: #101014;
   --border-subtle: rgba(255, 255, 255, 0.11);
 }
 
 @layer base {
   html {
-    background-color: #09090b;
+    background-color: #000000;
     color: #f4f4f0;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     scroll-behavior: smooth;
@@ -20,7 +22,7 @@
   }
 
   body {
-    background-color: #09090b;
+    background-color: #000000;
     overflow-x: hidden;
     touch-action: pan-y;
   }
@@ -34,6 +36,10 @@
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     font-variant-numeric: tabular-nums;
   }
+}
+
+.ui-scaled {
+  zoom: var(--ui-scale);
 }
 
 .text-accent {

@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Personal Website (Agent.69)",
+  "short_name": "Agent.69",
+  "description": "Personal archive, FAQ, and interactive 3D terrain of Agent.69.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./assets/aistudio/ic_launcher_a70b9595.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
